@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>말씀 암송</title>
+<style>
+:root{
+  --bg:#f5f5f7; --surface:#ffffff; --text:#1d1d1f; --sub:#6e6e73; --line:#d2d2d7;
+  --blue:#0071e3; --blue-soft:rgba(0,113,227,.1); --green:#34c759; --red:#ff3b30;
+  --shadow:0 2px 10px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --chip:#e8e8ed;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#000000; --surface:#1c1c1e; --text:#f5f5f7; --sub:#98989d; --line:#38383a;
+    --blue:#0a84ff; --blue-soft:rgba(10,132,255,.18); --green:#30d158; --red:#ff453a;
+    --shadow:0 2px 10px rgba(0,0,0,.5); --chip:#2c2c2e;
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo","Pretendard","Noto Sans KR",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased; min-height:100dvh;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  user-select:none; -webkit-user-select:none;
+}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px}
+h1{font-size:34px;font-weight:700;letter-spacing:-.02em;margin:0}
+.rounds{font-size:13px;color:var(--sub);text-align:right;line-height:1.3}
+.rounds b{display:block;font-size:22px;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+
+.weeks{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.weeks::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--chip);color:var(--text);font:inherit;font-size:15px;font-weight:500;
+  padding:8px 16px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s,transform .1s}
+.chip:active{transform:scale(.96)}
+.chip.on{background:var(--text);color:var(--bg)}
+
+.panel{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:22px 18px;margin-top:10px}
+.ref{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ref .tag{font-size:13px;font-weight:600;color:var(--blue);background:var(--blue-soft);padding:4px 10px;border-radius:999px}
+.ref h2{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:8px 0 0}
+.progress{height:4px;background:var(--chip);border-radius:4px;margin:18px 0 16px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--blue);border-radius:4px;transition:width .3s cubic-bezier(.2,.8,.2,1)}
+
+.answer{min-height:120px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;padding:4px 0}
+.answer .placed{font-size:19px;font-weight:600;padding:9px 13px;border-radius:12px;background:var(--blue-soft);color:var(--blue);
+  animation:pop .28s cubic-bezier(.2,.9,.3,1.3)}
+.answer.done .placed{background:rgba(52,199,89,.14);color:var(--green)}
+.answer .slot{width:44px;height:41px;border-radius:12px;border:1.5px dashed var(--line)}
+.answer.peek .ghost{font-size:19px;font-weight:600;padding:9px 13px;border-radius:12px;color:var(--sub);border:1.5px dashed var(--line)}
+
+.pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:22px;min-height:60px}
+.card{border:0;font:inherit;font-size:19px;font-weight:600;color:var(--text);background:var(--surface);
+  padding:12px 16px;border-radius:14px;cursor:pointer;
+  box-shadow:0 0 0 1px var(--line), 0 3px 8px rgba(0,0,0,.06);
+  transition:transform .12s, opacity .2s, box-shadow .2s}
+@media (prefers-color-scheme: dark){ .card{background:#2c2c2e;box-shadow:0 0 0 1px #3a3a3c} }
+.card:active{transform:scale(.94)}
+.card.used{opacity:0;pointer-events:none;transform:scale(.8)}
+.card.wrong{animation:shake .4s;box-shadow:0 0 0 2px var(--red)}
+.card.hint{box-shadow:0 0 0 2.5px var(--blue), 0 6px 18px var(--blue-soft);transform:translateY(-3px)}
+
+.done-msg{text-align:center;font-size:17px;font-weight:600;color:var(--green);height:24px;margin-top:14px;opacity:0;transition:opacity .25s}
+.done-msg.show{opacity:1}
+
+.bar{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;border:0;font:inherit;font-size:16px;font-weight:600;padding:14px 10px;border-radius:14px;cursor:pointer;
+  background:var(--chip);color:var(--text);transition:transform .1s, opacity .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.on{background:var(--text);color:var(--bg)}
+
+.foot{text-align:center;color:var(--sub);font-size:13px;margin-top:22px;line-height:1.6}
+.mode{display:flex;background:var(--chip);border-radius:10px;padding:2px;margin-top:14px}
+.mode button{flex:1;border:0;background:transparent;font:inherit;font-size:14px;font-weight:500;color:var(--text);padding:7px;border-radius:8px;cursor:pointer}
+.mode button.on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+@media (prefers-color-scheme: dark){ .mode button.on{background:#636366} }
+
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+@media (max-width:380px){ .card,.answer .placed,.answer.peek .ghost{font-size:17px;padding:10px 12px} h1{font-size:30px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>말씀 암송</h1>
+    <div class="rounds">완료한 구절<b id="count">0</b></div>
+  </header>
+
+  <nav class="weeks" id="weeks"></nav>
+
+  <div class="mode" id="mode">
+    <button data-m="order" class="on">순서대로</button>
+    <button data-m="random">랜덤</button>
+    <button data-m="repeat">한 구절 반복</button>
+  </div>
+
+  <section class="panel">
+    <div class="ref">
+      <div>
+        <span class="tag" id="week"></span>
+        <h2 id="title"></h2>
+      </div>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="answer" id="answer"></div>
+    <div class="pool" id="pool"></div>
+    <div class="done-msg" id="doneMsg">아멘! 잘하셨어요 🙏</div>
+  </section>
+
+  <div class="bar">
+    <button class="btn" id="peekBtn">구절 보기</button>
+    <button class="btn" id="hintBtn">힌트</button>
+    <button class="btn primary" id="nextBtn">다음 구절</button>
+  </div>
+
+  <p class="foot">카드를 구절 순서대로 눌러 주세요.<br>끝나면 자동으로 다음 구절로 넘어가며 계속 반복됩니다.</p>
+</div>
+
+<script>
+const VERSES = [
+  {w:1, ref:"요한복음 1:12",  text:"영접하는 자 곧 그 이름을 믿는 자들에게는 하나님의 자녀가 되는 권세를 주셨으니"},
+  {w:2, ref:"마태복음 3:8",   text:"그러므로 회개에 합당한 열매를 맺고"},
+  {w:3, ref:"사도행전 10:43", text:"그를 믿는 사람들이 다 그의 이름을 힘입어 죄 사함을 받는다"},
+  {w:4, ref:"로마서 14:9",    text:"그리스도께서 죽었다가 다시 살아나셨으니 곧 죽은 자와 산 자의 주가 되려 하심이라"},
+  {w:5, ref:"마태복음 4:4",   text:"사람이 떡으로만 살 것이 아니요 하나님의 입으로부터 나오는 모든 말씀으로 살 것이라"},
+  {w:6, ref:"야고보서 4:7",   text:"그런즉 너희는 하나님께 복종할지어다 마귀를 대적하라 그리하면 너희를 피하리라"},
+  {w:7, ref:"마가복음 16:15", text:"너희는 온 천하에 다니며 만민에게 복음을 전파하라"},
+  {w:8, ref:"마태복음 28:19", text:"그러므로 너희는 가서 모든 민족을 제자로 삼아 아버지와 아들과 성령의 이름으로 세례를 베풀고"},
+  {w:9, ref:"로마서 12:5",    text:"이와 같이 우리 많은 사람이 그리스도 안에서 한 몸이 되어 서로 지체가 되었느니라"},
+];
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+let filter = store.get("filter","all");   // "all" or week number
+let mode = store.get("mode","order");
+let count = store.get("count",0);
+let idx = 0, words = [], step = 0, peek = false, busy = false;
+
+function list(){ return filter==="all" ? VERSES : VERSES.filter(v=>v.w===filter); }
+function shuffle(a){
+  const b=a.slice();
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  // avoid showing already-in-order
+  if(b.length>2 && b.every((x,i)=>x.t===a[i].t)) return shuffle(a);
+  return b;
+}
+
+function renderWeeks(){
+  const box=$("weeks"); box.innerHTML="";
+  const mk=(label,val)=>{
+    const b=document.createElement("button");
+    b.className="chip"+(filter===val?" on":""); b.textContent=label;
+    b.onclick=()=>{ filter=val; store.set("filter",val); idx=0; renderWeeks(); load(); };
+    box.appendChild(b);
+  };
+  mk("전체","all");
+  VERSES.forEach(v=>mk(v.w+"주",v.w));
+}
+function renderMode(){
+  document.querySelectorAll("#mode button").forEach(b=>{
+    b.classList.toggle("on", b.dataset.m===mode);
+    b.onclick=()=>{ mode=b.dataset.m; store.set("mode",mode); renderMode(); };
+  });
+}
+
+function load(){
+  const L=list(); const v=L[idx % L.length];
+  $("week").textContent=v.w+"주차";
+  $("title").textContent=v.ref;
+  words=v.text.split(/\s+/).map((t,i)=>({t,i}));
+  step=0; busy=false;
+  $("doneMsg").classList.remove("show");
+  const pool=$("pool"); pool.innerHTML="";
+  shuffle(words).forEach(wd=>{
+    const c=document.createElement("button");
+    c.className="card"; c.textContent=wd.t;
+    c.onclick=()=>tap(c,wd);
+    pool.appendChild(c);
+  });
+  renderAnswer();
+}
+
+function renderAnswer(){
+  const a=$("answer"); a.innerHTML="";
+  a.classList.toggle("peek",peek);
+  a.classList.toggle("done", step===words.length);
+  words.forEach((wd,i)=>{
+    const s=document.createElement("span");
+    if(i<step){ s.className="placed"; s.textContent=wd.t; }
+    else if(peek){ s.className="ghost"; s.textContent=wd.t; }
+    else if(i===step){ s.className="slot"; }
+    else return;
+    a.appendChild(s);
+  });
+  $("prog").style.width=(step/words.length*100)+"%";
+}
+
+function tap(card,wd){
+  if(busy) return;
+  clearHint();
+  if(wd.t===words[step].t){
+    card.classList.add("used");
+    step++;
+    if(navigator.vibrate) navigator.vibrate(8);
+    renderAnswer();
+    if(step===words.length) finish();
+  }else{
+    card.classList.remove("wrong"); void card.offsetWidth; card.classList.add("wrong");
+    if(navigator.vibrate) navigator.vibrate([30,40,30]);
+  }
+}
+
+function finish(){
+  busy=true;
+  count++; store.set("count",count); $("count").textContent=count;
+  $("doneMsg").classList.add("show");
+  setTimeout(next,1400);
+}
+
+function next(){
+  const L=list();
+  if(mode==="random" && L.length>1){
+    let n; do{ n=Math.floor(Math.random()*L.length); }while(n===idx%L.length);
+    idx=n;
+  }else if(mode==="order"){
+    idx=(idx+1)%L.length;   // 무한 반복
+  }
+  load();
+}
+
+function clearHint(){ document.querySelectorAll(".card.hint").forEach(c=>c.classList.remove("hint")); }
+$("hintBtn").onclick=()=>{
+  if(busy||step>=words.length) return;
+  clearHint();
+  const target=[...document.querySelectorAll(".card:not(.used)")].find(c=>c.textContent===words[step].t);
+  if(target){ target.classList.add("hint"); setTimeout(clearHint,1200); }
+};
+$("peekBtn").onclick=()=>{ peek=!peek; $("peekBtn").classList.toggle("on",peek); $("peekBtn").textContent=peek?"구절 숨기기":"구절 보기"; renderAnswer(); };
+$("nextBtn").onclick=()=>{ if(mode==="repeat"){ idx=(idx+1)%list().length; load(); } else next(); };
+
+$("count").textContent=count;
+renderWeeks(); renderMode(); load();
+</script>
+</body>
+</html>
