@@ -208,6 +208,8 @@ function renderWeeks(){
   };
   mk("전체","all");
   VERSES.forEach(v=>mk(v.w+"주",v.w));
+  const on=box.querySelector(".chip.on");
+  if(on) box.scrollLeft = on.offsetLeft - box.clientWidth/2 + on.offsetWidth/2;
 }
 function renderMode(){
   document.querySelectorAll("#mode button").forEach(b=>{
